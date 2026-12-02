@@ -1,0 +1,6 @@
+{
+  "name": "MRI Interactive Assessment Suite",
+  "description": "An interactive 3D Magnetic Resonance Imaging (MRI) assessment featuring 40 curated English MCQs displayed inside a rotating 3D MRI scanner.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

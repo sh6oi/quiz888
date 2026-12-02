@@ -1,0 +1,2661 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MRI Interactive Assessment Suite</title>
+    <meta
+      name="description"
+      content="An interactive 3D Magnetic Resonance Imaging (MRI) assessment featuring 40 curated English MCQs displayed inside a rotating 3D MRI scanner."
+    />
+    <meta property="og:title" content="MRI Interactive Assessment Suite" />
+    <meta
+      property="og:description"
+      content="An interactive 3D Magnetic Resonance Imaging (MRI) assessment featuring 40 curated English MCQs displayed inside a rotating 3D MRI scanner."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"
+        }
+      }
+    </script>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      :root {
+        --bg-canvas: #080d16;
+        --bg-surface: rgba(11, 18, 32, 0.94);
+        --bg-card: rgba(10, 17, 31, 0.92);
+        --bg-control: #0f172a;
+        --text-primary: #f8fafc;
+        --text-secondary: #cbd5e1;
+        --text-muted: #94a3b8;
+        --accent-sky: #0ea5e9;
+        --accent-sky-light: #38bdf8;
+        --accent-emerald: #10b981;
+        --font-ar: 'IBM Plex Sans Arabic', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+        --font-en: 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+        --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background-color: var(--bg-canvas);
+        color: var(--text-primary);
+        font-family: var(--font-ar);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .app-shell {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      #mri-mount {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      .font-en {
+        font-family: var(--font-en);
+      }
+
+      .font-mono {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Top Header (3-Zone Contract) */
+      .top-bar {
+        position: relative;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 32px;
+        padding: 13px 24px;
+        border-bottom: 1px solid rgba(30, 41, 59, 0.85);
+        background: rgba(8, 13, 22, 0.92);
+      }
+
+      .app-shell.is-presentation .top-bar {
+        display: none;
+      }
+
+      .brand-title {
+        font-family: var(--font-en);
+        font-size: 16px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: var(--text-primary);
+        text-decoration: none;
+        white-space: nowrap;
+        flex-shrink: 0;
+        cursor: pointer;
+      }
+
+      .top-nav {
+        display: none;
+        align-items: center;
+        gap: 24px;
+      }
+
+      @media (min-width: 768px) {
+        .top-nav {
+          display: flex;
+        }
+      }
+
+      .nav-link {
+        background: none;
+        border: none;
+        padding: 4px 2px;
+        color: var(--text-muted);
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 500;
+        white-space: nowrap;
+        flex-shrink: 0;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .nav-link:hover {
+        color: var(--text-primary);
+      }
+
+      .nav-link.is-sky {
+        color: var(--accent-sky-light);
+      }
+
+      .nav-link.is-sky:hover {
+        color: #7dd3fc;
+      }
+
+      /* Buttons */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        border-radius: 10px;
+        border: 1px solid transparent;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+        flex-shrink: 0;
+        cursor: pointer;
+        transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+          border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+          color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .btn:focus-visible {
+        outline: 2px solid var(--accent-sky-light);
+        outline-offset: 2px;
+      }
+
+      .btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+
+      .btn-primary {
+        min-height: 38px;
+        padding: 8px 16px;
+        background-color: var(--accent-sky);
+        color: #020617;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background-color: var(--accent-sky-light);
+      }
+
+      .btn-emerald {
+        min-height: 40px;
+        padding: 8px 16px;
+        background-color: var(--accent-emerald);
+        color: #020617;
+      }
+
+      .btn-emerald:hover:not(:disabled) {
+        background-color: #34d399;
+      }
+
+      .btn-secondary {
+        min-height: 36px;
+        padding: 7px 13px;
+        background-color: var(--bg-control);
+        border-color: rgba(51, 65, 85, 0.85);
+        color: #e2e8f0;
+        font-weight: 500;
+      }
+
+      .btn-secondary:hover:not(:disabled) {
+        background-color: #1e293b;
+      }
+
+      .btn-present {
+        min-height: 36px;
+        padding: 7px 14px;
+        background-color: rgba(14, 165, 233, 0.14);
+        border-color: rgba(56, 189, 248, 0.38);
+        color: #7dd3fc;
+      }
+
+      .btn-present:hover {
+        background-color: rgba(14, 165, 233, 0.24);
+      }
+
+      .btn-present.is-active {
+        background-color: rgba(245, 158, 11, 0.14);
+        border-color: rgba(245, 158, 11, 0.4);
+        color: #fcd34d;
+      }
+
+      .btn-present.is-active:hover {
+        background-color: rgba(245, 158, 11, 0.24);
+      }
+
+      /* Center Bore Stage */
+      .bore-stage {
+        position: relative;
+        z-index: 10;
+        pointer-events: none;
+        width: 100%;
+        height: calc(100vh - 61px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px 16px 104px;
+      }
+
+      .app-shell.is-presentation .bore-stage {
+        height: 100vh;
+        padding: 20px 20px 92px;
+      }
+
+      .bore-card {
+        pointer-events: auto;
+        width: 100%;
+        max-width: 540px;
+        border-radius: 18px;
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        background: var(--bg-card);
+        box-shadow: 0 0 70px rgba(14, 165, 233, 0.22);
+        padding: 22px 24px;
+        animation: cardEnter 180ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .app-shell.is-presentation .bore-card {
+        max-width: 680px;
+        padding: 28px 32px;
+      }
+
+      @keyframes cardEnter {
+        from {
+          opacity: 0;
+          transform: scale(0.96);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .bore-card {
+          animation: none;
+        }
+      }
+
+      .bore-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid #1e293b;
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      .app-shell.is-presentation .bore-meta {
+        font-size: 14px;
+      }
+
+      .bore-meta-left {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .question-stem {
+        margin: 16px 0 0;
+        font-family: var(--font-en);
+        font-size: 17px;
+        font-weight: 600;
+        line-height: 1.55;
+        color: var(--text-primary);
+        text-wrap: balance;
+      }
+
+      .app-shell.is-presentation .question-stem {
+        font-size: 21px;
+      }
+
+      .options-grid {
+        margin-top: 16px;
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 9px;
+      }
+
+      .option-btn {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        min-height: 44px;
+        padding: 9px 14px;
+        border-radius: 12px;
+        border: 1px solid #1e293b;
+        background: rgba(15, 23, 42, 0.72);
+        color: #e2e8f0;
+        font-family: var(--font-en);
+        font-size: 14px;
+        text-align: left;
+        cursor: pointer;
+        transition: background-color 140ms ease, border-color 140ms ease;
+      }
+
+      .app-shell.is-presentation .option-btn {
+        min-height: 50px;
+        padding: 11px 16px;
+        font-size: 16px;
+      }
+
+      .option-btn:hover {
+        border-color: #334155;
+        background: rgba(30, 41, 59, 0.85);
+      }
+
+      .option-btn.is-picked {
+        border-color: var(--accent-sky-light);
+        background: rgba(14, 165, 233, 0.16);
+        color: var(--text-primary);
+      }
+
+      .option-key {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 26px;
+        height: 26px;
+        border-radius: 7px;
+        background: #1e293b;
+        color: #cbd5e1;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 600;
+        flex-shrink: 0;
+      }
+
+      .app-shell.is-presentation .option-key {
+        width: 30px;
+        height: 30px;
+        font-size: 14px;
+      }
+
+      .option-btn.is-picked .option-key {
+        background: var(--accent-sky);
+        color: #020617;
+      }
+
+      .card-footer {
+        margin-top: 18px;
+        padding-top: 14px;
+        border-top: 1px solid #1e293b;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      /* Answer Key Grid */
+      .answers-grid {
+        margin-top: 16px;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      @media (min-width: 540px) {
+        .answers-grid {
+          grid-template-columns: repeat(5, minmax(0, 1fr));
+        }
+      }
+
+      .answer-slot {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 11px 8px;
+        border-radius: 12px;
+        border: 1px solid #1e293b;
+        background: rgba(15, 23, 42, 0.65);
+        color: #475569;
+        transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+      }
+
+      .app-shell.is-presentation .answer-slot {
+        padding: 14px 8px;
+      }
+
+      .answer-slot.is-revealed {
+        border-color: rgba(16, 185, 129, 0.45);
+        background: rgba(16, 185, 129, 0.11);
+        color: #6ee7b7;
+      }
+
+      .answer-num {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      .answer-letter {
+        margin-top: 4px;
+        font-family: var(--font-mono);
+        font-size: 21px;
+        font-weight: 700;
+        text-transform: lowercase;
+      }
+
+      .app-shell.is-presentation .answer-letter {
+        font-size: 25px;
+      }
+
+      /* Unified Bottom Control Dock */
+      .bottom-dock-wrap {
+        position: fixed;
+        bottom: 14px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 20;
+        width: min(980px, 95vw);
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .dock-collapse-btn {
+        pointer-events: auto;
+        margin-bottom: 6px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 12px;
+        border-radius: 8px;
+        border: 1px solid #1e293b;
+        background: var(--bg-surface);
+        color: var(--text-secondary);
+        font-family: inherit;
+        font-size: 11px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+
+      .app-shell.is-presentation .dock-collapse-btn {
+        display: none;
+      }
+
+      .bottom-dock {
+        pointer-events: auto;
+        width: 100%;
+        border-radius: 14px;
+        border: 1px solid #1e293b;
+        background: var(--bg-surface);
+        padding: 10px 14px;
+        box-shadow: 0 12px 32px rgba(2, 6, 14, 0.6);
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+
+      .dock-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .dock-row + .dock-row {
+        border-top: 1px solid rgba(30, 41, 59, 0.85);
+        padding-top: 8px;
+      }
+
+      .dock-group {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .segmented-groups {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 10px;
+        background: rgba(15, 23, 42, 0.92);
+      }
+
+      .group-tab {
+        min-height: 34px;
+        padding: 5px 12px;
+        border-radius: 7px;
+        border: none;
+        background: transparent;
+        color: var(--text-secondary);
+        font-family: var(--font-en);
+        font-size: 12px;
+        font-weight: 500;
+        white-space: nowrap;
+        flex-shrink: 0;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: background-color 140ms ease, color 140ms ease;
+      }
+
+      .group-tab:hover {
+        background: #1e293b;
+        color: var(--text-primary);
+      }
+
+      .group-tab.is-active {
+        background: var(--accent-sky);
+        color: #020617;
+        font-weight: 600;
+      }
+
+      .group-done-mark {
+        font-size: 10px;
+        color: #34d399;
+      }
+
+      .group-tab.is-active .group-done-mark {
+        color: #0f172a;
+      }
+
+      /* Bank Modal */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        background: rgba(0, 0, 0, 0.78);
+      }
+
+      .modal-panel {
+        width: 100%;
+        max-width: 680px;
+        max-height: 86vh;
+        display: flex;
+        flex-direction: column;
+        border-radius: 18px;
+        border: 1px solid #1e293b;
+        background: #0b1220;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+        overflow: hidden;
+      }
+
+      .modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 22px;
+        border-bottom: 1px solid #1e293b;
+      }
+
+      .modal-title {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--text-primary);
+      }
+
+      .modal-close {
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        border: none;
+        background: transparent;
+        color: var(--text-muted);
+        font-size: 20px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .modal-close:hover {
+        background: #1e293b;
+        color: var(--text-primary);
+      }
+
+      .modal-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 12px 22px;
+        border-bottom: 1px solid #1e293b;
+      }
+
+      .modal-body {
+        overflow-y: auto;
+        padding: 16px 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .bank-item {
+        border-radius: 12px;
+        border: 1px solid rgba(30, 41, 59, 0.95);
+        background: rgba(15, 23, 42, 0.55);
+        padding: 13px 15px;
+      }
+
+      .bank-item-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        font-family: var(--font-mono);
+        font-size: 12px;
+      }
+
+      .bank-item-q {
+        margin: 6px 0 0;
+        font-family: var(--font-en);
+        font-size: 14px;
+        font-weight: 500;
+        color: #f1f5f9;
+        line-height: 1.5;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <div id="mri-mount" aria-hidden="true"></div>
+
+      <!-- Top Navigation Bar -->
+      <header class="top-bar">
+        <a id="brand-reset" href="#top" class="brand-title">MRI Bore Quiz</a>
+
+        <nav class="top-nav" aria-label="Primary navigation">
+          <button id="nav-scanner" type="button" class="nav-link">
+            جهاز الرنين
+          </button>
+          <button id="nav-bank" type="button" class="nav-link">
+            الأسئلة (40)
+          </button>
+          <button id="nav-present" type="button" class="nav-link is-sky">
+            عرض
+          </button>
+        </nav>
+
+        <button id="header-start-btn" type="button" class="btn btn-primary">
+          <span id="header-start-label" dir="ltr">Group A</span>
+        </button>
+      </header>
+
+      <!-- Center MRI Bore Stage -->
+      <main class="bore-stage">
+        <section
+          id="bore-card"
+          class="bore-card hidden"
+          aria-live="polite"
+        ></section>
+      </main>
+
+      <!-- Unified Collapsible Bottom Control Dock -->
+      <div class="bottom-dock-wrap">
+        <button id="dock-toggle" type="button" class="dock-collapse-btn">
+          إخفاء شريط التحكم
+        </button>
+
+        <div id="bottom-dock" class="bottom-dock">
+          <div class="dock-row">
+            <div
+              id="group-tabs"
+              dir="ltr"
+              class="segmented-groups"
+              role="tablist"
+              aria-label="Question Groups"
+            ></div>
+
+            <div class="dock-group">
+              <button id="dock-start-btn" type="button" class="btn btn-primary">
+                عرض <span id="dock-start-name" dir="ltr">Group A</span>
+              </button>
+              <button
+                id="dock-random-btn"
+                type="button"
+                class="btn btn-secondary"
+              >
+                سحب 10 عشوائية
+              </button>
+              <button
+                id="dock-visibility-btn"
+                type="button"
+                class="btn btn-secondary hidden"
+              >
+                إخفاء مؤقت
+              </button>
+            </div>
+          </div>
+
+          <div class="dock-row">
+            <div class="dock-group">
+              <button
+                id="dock-reshuffle-btn"
+                type="button"
+                class="btn btn-secondary"
+              >
+                إعادة خلط الـ 40 سؤالاً
+              </button>
+              <span
+                id="dock-summary"
+                style="font-size: 12px; color: var(--text-muted);"
+              ></span>
+            </div>
+
+            <div class="dock-group">
+              <button
+                id="dock-spin-btn"
+                type="button"
+                class="btn btn-secondary"
+              >
+                دوران: الجهاز بالكامل
+              </button>
+              <button
+                id="dock-present-btn"
+                type="button"
+                class="btn btn-present"
+              >
+                عرض (ملء الشاشة)
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bank Modal -->
+      <div
+        id="bank-modal"
+        class="modal-backdrop hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
+      >
+        <div class="modal-panel">
+          <div class="modal-header">
+            <h2 id="modal-title" class="modal-title"></h2>
+            <button
+              id="modal-close-btn"
+              type="button"
+              class="modal-close"
+              aria-label="إغلاق"
+            >
+              ×
+            </button>
+          </div>
+          <div id="modal-group-tabs" dir="ltr" class="modal-tabs"></div>
+          <div id="modal-body" dir="ltr" class="modal-body"></div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module">
+      // ============================================================
+      // 1. Exact 40 Lecture MCQs (Group A, Group B, Group C, Group D)
+      // ============================================================
+      var GROUP_A = [
+        {
+          id: 1,
+          topic: 'Radiation Basics',
+          question:
+            'Radiation is a form of ________ that can have significant biological effects on living tissues.',
+          options: { a: 'matter', b: 'energy', c: 'tissue', d: 'chemical' },
+          correctAnswer: 'b',
+        },
+        {
+          id: 2,
+          topic: 'Biological Effects',
+          question:
+            'Understanding the factors that determine the biological effects of radiation is essential for assessing:',
+          options: {
+            a: 'cell division rates',
+            b: 'bone formation',
+            c: 'the potential risks of radiation exposure',
+            d: 'eye formation',
+          },
+          correctAnswer: 'c',
+        },
+        {
+          id: 3,
+          topic: 'Tissue Sensitivity',
+          question:
+            'Different types of tissues in the body have ________ to radiation.',
+          options: {
+            a: 'identical sensitivities',
+            b: 'no sensitivity',
+            c: 'varying sensitivities',
+            d: 'permanent immunity',
+          },
+          correctAnswer: 'c',
+        },
+        {
+          id: 4,
+          topic: 'Tissue Sensitivity',
+          question:
+            'Which of the following tissues are more sensitive to radiation because they have rapidly dividing cells?',
+          options: {
+            a: 'Muscle and nerve tissues',
+            b: 'Bone marrow and reproductive organs',
+            c: 'Bone and muscle tissues',
+            d: 'Nerve tissues only',
+          },
+          correctAnswer: 'b',
+        },
+        {
+          id: 5,
+          topic: 'Tissue Sensitivity',
+          question:
+            'More differentiated tissues, such as muscle or nerve tissues, tend to be less sensitive to radiation due to their:',
+          options: {
+            a: 'rapid cell division rates',
+            b: 'slower cell division rates',
+            c: 'large irradiated area',
+            d: 'high oxygen levels',
+          },
+          correctAnswer: 'b',
+        },
+        {
+          id: 6,
+          topic: 'Irradiated Area',
+          question:
+            'Which two aspects of the irradiated area affect the biological outcomes?',
+          options: {
+            a: 'Color and temperature',
+            b: 'Weight and density',
+            c: 'Size and location',
+            d: 'Age and type',
+          },
+          correctAnswer: 'c',
+        },
+        {
+          id: 7,
+          topic: 'Localized Exposure',
+          question:
+            'Localized radiation exposure, such as during cancer treatments (radiation therapy), may only damage:',
+          options: {
+            a: 'the entire body',
+            b: 'specific organs or tissues',
+            c: 'the skeletal system only',
+            d: 'non-living material',
+          },
+          correctAnswer: 'b',
+        },
+        {
+          id: 8,
+          topic: 'Whole-Body Exposure',
+          question: 'Whole-body radiation exposure can have ________ effects.',
+          options: {
+            a: 'localized',
+            b: 'no biological',
+            c: 'systemic',
+            d: 'ocular only',
+          },
+          correctAnswer: 'c',
+        },
+        {
+          id: 9,
+          topic: 'Exposed Area',
+          question:
+            'The more extensive the area exposed to radiation, the more ________ the potential damage.',
+          options: {
+            a: 'severe',
+            b: 'mild',
+            c: 'localized',
+            d: 'delayed',
+          },
+          correctAnswer: 'a',
+        },
+        {
+          id: 10,
+          topic: 'Localized Exposure',
+          question:
+            'Which of the following is an example of localized radiation exposure mentioned in the lecture?',
+          options: {
+            a: 'Radio waves',
+            b: 'Whole-body exposure',
+            c: 'Cancer treatments (radiation therapy)',
+            d: 'Prenatal development',
+          },
+          correctAnswer: 'c',
+        },
+      ];
+
+      var GROUP_B = [
+        {
+          id: 11,
+          topic: 'Dose Rate',
+          question: 'High doses delivered over a short period are referred to as:',
+          options: {
+            a: 'chronic exposure',
+            b: 'acute exposure',
+            c: 'localized exposure',
+            d: 'non-ionizing exposure',
+          },
+          correctAnswer: 'b',
+        },
+        {
+          id: 12,
+          topic: 'Acute Exposure',
+          question:
+            'Acute exposure tends to cause more immediate and severe damage because:',
+          options: {
+            a: 'the radiation is non-ionizing',
+            b: "the body's repair mechanisms cannot keep pace with the damage",
+            c: 'the tissues are more differentiated',
+            d: 'the exposed area is small',
+          },
+          correctAnswer: 'b',
+        },
+        {
+          id: 13,
+          topic: 'Dose Rate',
+          question:
+            'A similar dose delivered over a longer period is referred to as:',
+          options: {
+            a: 'acute exposure',
+            b: 'prenatal exposure',
+            c: 'chronic exposure',
+            d: 'lethal exposure',
+          },
+          correctAnswer: 'c',
+        },
+        {
+          id: 14,
+          topic: 'Chronic Exposure',
+          question:
+            'Chronic exposure reduces the severity of radiation effects because it allows the body to:',
+          options: {
+            a: 'stop cell division',
+            b: 'ionize atoms',
+            c: 'repair damaged tissues over time',
+            d: 'increase the dose rate',
+          },
+          correctAnswer: 'c',
+        },
+        {
+          id: 15,
+          topic: 'Patient Factors',
+          question:
+            "The effects of radiation can vary depending on the patient's:",
+          options: {
+            a: 'developmental stage',
+            b: 'height only',
+            c: 'blood type',
+            d: 'diet',
+          },
+          correctAnswer: 'a',
+        },
+        {
+          id: 16,
+          topic: 'Prenatal Exposure',
+          question:
+            'During prenatal development, radiation exposure can lead to:',
+          options: {
+            a: 'faster repair mechanisms',
+            b: 'severe developmental abnormalities',
+            c: 'slower cell division rates',
+            d: 'systemic immunity',
+          },
+          correctAnswer: 'b',
+        },
+        {
+          id: 17,
+          topic: 'Ionizing Radiation',
+          question: 'Which of the following is an example of ionizing radiation?',
+          options: {
+            a: 'Microwaves',
+            b: 'Radio waves',
+            c: 'UV radiation',
+            d: 'X-rays',
+          },
+          correctAnswer: 'd',
+        },
+        {
+          id: 18,
+          topic: 'Ionizing Radiation',
+          question:
+            'Ionizing radiation (X-rays, gamma rays, alpha particles, beta particles) can cause direct damage to:',
+          options: {
+            a: 'DNA',
+            b: 'radio waves',
+            c: 'microwaves',
+            d: 'non-living tissues',
+          },
+          correctAnswer: 'a',
+        },
+        {
+          id: 19,
+          topic: 'Non-Ionizing Radiation',
+          question:
+            'Which of the following is an example of non-ionizing radiation?',
+          options: {
+            a: 'Gamma rays',
+            b: 'Alpha particles',
+            c: 'Beta particles',
+            d: 'Microwaves',
+          },
+          correctAnswer: 'd',
+        },
+        {
+          id: 20,
+          topic: 'Non-Ionizing Radiation',
+          question:
+            'Non-ionizing radiation (UV radiation, microwaves, radio waves) does not have enough energy to:',
+          options: {
+            a: 'travel through air',
+            b: 'ionize atoms',
+            c: 'reach living tissues',
+            d: 'exist as energy',
+          },
+          correctAnswer: 'b',
+        },
+      ];
+
+      var GROUP_C = [
+        {
+          id: 21,
+          topic: 'Pregnancy Exposure',
+          question:
+            'Exposure to ________ during pregnancy can have profound effects on the developing embryo and fetus.',
+          options: {
+            a: 'radio waves',
+            b: 'microwaves',
+            c: 'ionizing radiation',
+            d: 'non-ionizing radiation',
+          },
+          correctAnswer: 'c',
+        },
+        {
+          id: 22,
+          topic: 'Embryo & Fetus',
+          question:
+            'The severity and type of radiation effects on the embryo and fetus depend on the dose of radiation, the stage of pregnancy, and:',
+          options: {
+            a: 'the specific sensitivity of the developing tissues and organs',
+            b: "the mother's height",
+            c: 'non-ionizing energy',
+            d: 'post-birth weight',
+          },
+          correctAnswer: 'a',
+        },
+        {
+          id: 23,
+          topic: 'Fetal Effects Classification',
+          question:
+            'The effects of radiation on the embryo and fetus can be classified into lethal effects, teratogenic effects, and:',
+          options: {
+            a: 'acute effects',
+            b: 'chronic effects',
+            c: 'growth disturbances',
+            d: 'systemic effects',
+          },
+          correctAnswer: 'c',
+        },
+        {
+          id: 24,
+          topic: 'Lethal Effects',
+          question:
+            'Lethal effects refer to the ________ of the embryo or fetus as a result of radiation exposure.',
+          options: {
+            a: 'rapid growth',
+            b: 'death',
+            c: 'birth defects',
+            d: 'bone formation',
+          },
+          correctAnswer: 'b',
+        },
+        {
+          id: 25,
+          topic: 'Lethal Effects',
+          question:
+            'Lethal effects of radiation on the embryo or fetus depend on the:',
+          options: {
+            a: 'pregnancy stage',
+            b: 'type of muscle tissue',
+            c: 'radio wave frequency',
+            d: 'post-birth age',
+          },
+          correctAnswer: 'a',
+        },
+        {
+          id: 26,
+          topic: 'Pre-Implantation Stage',
+          question: 'What is the time period of the pre-implantation stage?',
+          options: {
+            a: '0–2 weeks',
+            b: '2–8 weeks',
+            c: '3–8 weeks',
+            d: '5–8 weeks',
+          },
+          correctAnswer: 'a',
+        },
+        {
+          id: 27,
+          topic: 'Pre-Implantation Stage',
+          question:
+            'During the pre-implantation stage, exposure to high doses above ________ can lead to the embryo dying or surviving without malformations.',
+          options: {
+            a: '10 mGy',
+            b: '50 mGy',
+            c: '100 mGy',
+            d: '500 mGy',
+          },
+          correctAnswer: 'c',
+        },
+        {
+          id: 28,
+          topic: 'Pre-Implantation Stage',
+          question:
+            'In the pre-implantation stage (0–2 weeks), if the embryo survives exposure to high doses (above 100 mGy), it survives:',
+          options: {
+            a: 'with skeletal abnormalities',
+            b: 'without malformations',
+            c: 'with cataracts',
+            d: 'with small brain size',
+          },
+          correctAnswer: 'b',
+        },
+        {
+          id: 29,
+          topic: 'Organogenesis Stage',
+          question: 'What is the time period of the organogenesis stage?',
+          options: {
+            a: '0–2 weeks',
+            b: '2–8 weeks',
+            c: '5–8 weeks',
+            d: 'Second and third trimesters',
+          },
+          correctAnswer: 'b',
+        },
+        {
+          id: 30,
+          topic: 'Organogenesis Stage',
+          question:
+            'The organogenesis stage (2–8 weeks) is the period when ________ are forming, making the embryo particularly vulnerable to lethal effects.',
+          options: {
+            a: 'only the eyes',
+            b: 'major organs',
+            c: 'adult muscle tissues',
+            d: 'nerve repair mechanisms',
+          },
+          correctAnswer: 'b',
+        },
+      ];
+
+      var GROUP_D = [
+        {
+          id: 31,
+          topic: 'Teratogenic Effects',
+          question: 'Teratogenic effects refer to radiation-induced:',
+          options: {
+            a: 'death of the embryo',
+            b: 'birth defects or malformations',
+            c: 'low birth weight only',
+            d: 'tissue repair',
+          },
+          correctAnswer: 'b',
+        },
+        {
+          id: 32,
+          topic: 'CNS Sensitivity',
+          question:
+            'The Central Nervous System (CNS) is especially sensitive to radiation between ________ of gestation.',
+          options: {
+            a: '0 and 2 weeks',
+            b: '2 and 4 weeks',
+            c: '3 and 5 weeks',
+            d: '5 and 8 weeks',
+          },
+          correctAnswer: 'd',
+        },
+        {
+          id: 33,
+          topic: 'CNS Effects',
+          question:
+            'Radiation exposure to the CNS between 5 and 8 weeks of gestation can result in severe developmental delays and:',
+          options: {
+            a: 'cataracts',
+            b: 'skeletal abnormalities',
+            c: 'small brain size',
+            d: 'rapid growth',
+          },
+          correctAnswer: 'c',
+        },
+        {
+          id: 34,
+          topic: 'Skeletal Abnormalities',
+          question:
+            'Radiation exposure between ________ can cause skeletal abnormalities.',
+          options: {
+            a: '0 and 2 weeks',
+            b: '3 and 8 weeks',
+            c: '5 and 8 weeks',
+            d: 'second and third trimesters',
+          },
+          correctAnswer: 'b',
+        },
+        {
+          id: 35,
+          topic: 'Skeletal Abnormalities',
+          question:
+            'Skeletal abnormalities from radiation exposure between 3 and 8 weeks occur due to disruptions in:',
+          options: {
+            a: 'bone formation',
+            b: 'eye formation',
+            c: 'DNA repair',
+            d: 'cell division in muscles',
+          },
+          correctAnswer: 'a',
+        },
+        {
+          id: 36,
+          topic: 'Eye Malformations',
+          question:
+            'Radiation during the formation of the eyes can lead to ________ or other eye malformations.',
+          options: {
+            a: 'small brain size',
+            b: 'skeletal abnormalities',
+            c: 'cataracts',
+            d: 'low birth weight',
+          },
+          correctAnswer: 'c',
+        },
+        {
+          id: 37,
+          topic: 'Growth Disturbances',
+          question:
+            'Growth disturbances occur when radiation exposure interferes with the normal development of:',
+          options: {
+            a: 'bone marrow only',
+            b: 'tissues and organs',
+            c: 'non-ionizing atoms',
+            d: 'radio waves',
+          },
+          correctAnswer: 'b',
+        },
+        {
+          id: 38,
+          topic: 'Growth Disturbances',
+          question: 'Growth disturbances lead to reduced growth rates and:',
+          options: {
+            a: 'cataracts',
+            b: 'low birth weight',
+            c: 'skeletal malformations',
+            d: 'embryo death',
+          },
+          correctAnswer: 'b',
+        },
+        {
+          id: 39,
+          topic: 'Growth Disturbances',
+          question:
+            'Growth disturbances can occur at the ________, when the fetus is growing rapidly.',
+          options: {
+            a: 'pre-implantation stage',
+            b: 'organogenesis stage',
+            c: 'first trimester only',
+            d: 'second and third trimesters',
+          },
+          correctAnswer: 'd',
+        },
+        {
+          id: 40,
+          topic: 'Post-Birth Growth',
+          question:
+            'Children exposed to radiation in utero may continue to exhibit ________ after birth.',
+          options: {
+            a: 'delayed growth',
+            b: 'acute exposure',
+            c: 'rapid cell division',
+            d: 'localized damage',
+          },
+          correctAnswer: 'a',
+        },
+      ];
+
+      var ALL_QUESTIONS = GROUP_A.concat(GROUP_B, GROUP_C, GROUP_D);
+
+      // ============================================================
+      // 2. State Management
+      // ============================================================
+      var groups = [
+        { id: 'group-a', name: 'Group A', questions: GROUP_A.slice(), completed: false },
+        { id: 'group-b', name: 'Group B', questions: GROUP_B.slice(), completed: false },
+        { id: 'group-c', name: 'Group C', questions: GROUP_C.slice(), completed: false },
+        { id: 'group-d', name: 'Group D', questions: GROUP_D.slice(), completed: false },
+      ];
+
+      var state = {
+        activeGroupId: 'group-a',
+        stage: 'idle', // 'idle' | 'questioning' | 'answers'
+        currentIndex: 0,
+        userChoices: {},
+        isQuestionVisible: true,
+        revealedCount: 0,
+        isAutoRevealing: false,
+        spinMode: 'full', // 'full' | 'rings' | 'paused'
+        isDockCollapsed: false,
+        isPresentationMode: false,
+        isModalOpen: false,
+        pulseEnergy: 0,
+      };
+
+      var autoRevealTimer = null;
+      var enteredNativeFullscreen = false;
+
+      function shuffle(arr) {
+        var copy = arr.slice();
+        for (var i = copy.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
+        }
+        return copy;
+      }
+
+      function getActiveGroup() {
+        for (var i = 0; i < groups.length; i++) {
+          if (groups[i].id === state.activeGroupId) return groups[i];
+        }
+        return groups[0];
+      }
+
+      function getNextGroup() {
+        for (var i = 0; i < groups.length - 1; i++) {
+          if (groups[i].id === state.activeGroupId) return groups[i + 1];
+        }
+        return null;
+      }
+
+      function clearAutoReveal() {
+        if (autoRevealTimer !== null) {
+          window.clearTimeout(autoRevealTimer);
+          autoRevealTimer = null;
+        }
+        state.isAutoRevealing = false;
+      }
+
+      function scheduleAutoReveal() {
+        clearAutoReveal();
+        var grp = getActiveGroup();
+        if (state.stage !== 'answers' || state.revealedCount >= grp.questions.length) {
+          return;
+        }
+        state.isAutoRevealing = true;
+        autoRevealTimer = window.setTimeout(function step() {
+          var currentGrp = getActiveGroup();
+          if (
+            !state.isAutoRevealing ||
+            state.stage !== 'answers' ||
+            state.revealedCount >= currentGrp.questions.length
+          ) {
+            state.isAutoRevealing = false;
+            renderUI();
+            return;
+          }
+          state.revealedCount += 1;
+          renderUI();
+          if (state.revealedCount < currentGrp.questions.length) {
+            autoRevealTimer = window.setTimeout(step, 500);
+          } else {
+            state.isAutoRevealing = false;
+            renderUI();
+          }
+        }, 500);
+      }
+
+      // ============================================================
+      // 3. DOM References & Quiz Actions
+      // ============================================================
+      var appEl = document.getElementById('app');
+      var boreCardEl = document.getElementById('bore-card');
+      var groupTabsEl = document.getElementById('group-tabs');
+      var bottomDockEl = document.getElementById('bottom-dock');
+      var dockToggleBtn = document.getElementById('dock-toggle');
+      var headerStartLabel = document.getElementById('header-start-label');
+      var dockStartName = document.getElementById('dock-start-name');
+      var dockVisibilityBtn = document.getElementById('dock-visibility-btn');
+      var dockSummaryEl = document.getElementById('dock-summary');
+      var dockSpinBtn = document.getElementById('dock-spin-btn');
+      var dockPresentBtn = document.getElementById('dock-present-btn');
+      var bankModalEl = document.getElementById('bank-modal');
+      var modalTitleEl = document.getElementById('modal-title');
+      var modalTabsEl = document.getElementById('modal-group-tabs');
+      var modalBodyEl = document.getElementById('modal-body');
+
+      function startGroupQuiz(groupId, randomDraw) {
+        clearAutoReveal();
+        state.activeGroupId = groupId;
+        var grp = getActiveGroup();
+        if (randomDraw) {
+          grp.questions = shuffle(ALL_QUESTIONS).slice(0, 10);
+          grp.completed = false;
+        }
+        state.currentIndex = 0;
+        state.userChoices = {};
+        state.revealedCount = 0;
+        state.isQuestionVisible = true;
+        state.spinMode = 'full';
+        state.stage = 'questioning';
+        state.isModalOpen = false;
+        state.pulseEnergy = 1;
+        renderUI();
+      }
+
+      function nextQuestion() {
+        var grp = getActiveGroup();
+        if (state.currentIndex + 1 < grp.questions.length) {
+          state.currentIndex += 1;
+          state.pulseEnergy = 1;
+        } else {
+          clearAutoReveal();
+          state.revealedCount = 0;
+          grp.completed = true;
+          state.stage = 'answers';
+          state.pulseEnergy = 1;
+        }
+        renderUI();
+      }
+
+      function redistributeAllGroups() {
+        clearAutoReveal();
+        var pool = shuffle(ALL_QUESTIONS);
+        for (var i = 0; i < groups.length; i++) {
+          groups[i].questions = pool.slice(i * 10, i * 10 + 10);
+          groups[i].completed = false;
+        }
+        state.currentIndex = 0;
+        state.userChoices = {};
+        state.revealedCount = 0;
+        state.pulseEnergy = 1;
+        renderUI();
+      }
+
+      function enterPresentation() {
+        state.isModalOpen = false;
+        state.isPresentationMode = true;
+        renderUI();
+        try {
+          if (
+            document.documentElement.requestFullscreen &&
+            !document.fullscreenElement
+          ) {
+            document.documentElement
+              .requestFullscreen()
+              .then(function () {
+                enteredNativeFullscreen = true;
+              })
+              .catch(function () {
+                enteredNativeFullscreen = false;
+              });
+          }
+        } catch (e) {
+          enteredNativeFullscreen = false;
+        }
+      }
+
+      function exitPresentation() {
+        state.isPresentationMode = false;
+        renderUI();
+        if (document.fullscreenElement && document.exitFullscreen) {
+          try {
+            document.exitFullscreen().catch(function () {});
+          } catch (e) {}
+        }
+        enteredNativeFullscreen = false;
+      }
+
+      document.addEventListener('fullscreenchange', function () {
+        if (!document.fullscreenElement && enteredNativeFullscreen) {
+          enteredNativeFullscreen = false;
+          state.isPresentationMode = false;
+          renderUI();
+        }
+      });
+
+      function el(tag, className, text) {
+        var node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+      }
+
+      function renderGroupTabs() {
+        groupTabsEl.innerHTML = '';
+        groups.forEach(function (grp) {
+          var btn = el(
+            'button',
+            'group-tab' + (grp.id === state.activeGroupId ? ' is-active' : '')
+          );
+          btn.type = 'button';
+          btn.appendChild(el('span', '', grp.name));
+          if (grp.completed) {
+            btn.appendChild(el('span', 'group-done-mark', '✓'));
+          }
+          btn.addEventListener('click', function () {
+            startGroupQuiz(grp.id, false);
+          });
+          groupTabsEl.appendChild(btn);
+        });
+      }
+
+      function renderBoreCard() {
+        boreCardEl.innerHTML = '';
+        var grp = getActiveGroup();
+
+        if (state.stage === 'idle' || !state.isQuestionVisible) {
+          boreCardEl.classList.add('hidden');
+          return;
+        }
+
+        boreCardEl.classList.remove('hidden');
+
+        if (state.stage === 'questioning') {
+          var q = grp.questions[state.currentIndex];
+          if (!q) return;
+
+          var meta = el('div', 'bore-meta');
+          meta.dir = 'ltr';
+          var metaLeft = el('div', 'bore-meta-left');
+          var grpSpan = el('span', 'font-en', grp.name);
+          grpSpan.style.color = '#38bdf8';
+          grpSpan.style.fontWeight = '600';
+          metaLeft.appendChild(grpSpan);
+          metaLeft.appendChild(el('span', '', '·'));
+          var numSpan = el(
+            'span',
+            'font-mono',
+            String(state.currentIndex + 1).padStart(2, '0') +
+              ' / ' +
+              grp.questions.length
+          );
+          numSpan.style.color = '#e2e8f0';
+          numSpan.style.fontWeight = '600';
+          metaLeft.appendChild(numSpan);
+          metaLeft.appendChild(el('span', '', '·'));
+          metaLeft.appendChild(el('span', 'font-en', q.topic));
+
+          meta.appendChild(metaLeft);
+          meta.appendChild(
+            el('span', 'font-mono', 'Q#' + (state.currentIndex + 1))
+          );
+          boreCardEl.appendChild(meta);
+
+          var ltrWrap = el('div');
+          ltrWrap.dir = 'ltr';
+          ltrWrap.style.textAlign = 'left';
+
+          var stem = el('h2', 'question-stem', q.question);
+          ltrWrap.appendChild(stem);
+
+          var optsGrid = el('div', 'options-grid');
+          ['a', 'b', 'c', 'd'].forEach(function (key) {
+            var picked = state.userChoices[q.id] === key;
+            var optBtn = el(
+              'button',
+              'option-btn' + (picked ? ' is-picked' : '')
+            );
+            optBtn.type = 'button';
+            optBtn.appendChild(el('span', 'option-key', key + ')'));
+            optBtn.appendChild(el('span', '', q.options[key]));
+            optBtn.addEventListener('click', function () {
+              state.userChoices[q.id] = key;
+              renderBoreCard();
+            });
+            optsGrid.appendChild(optBtn);
+          });
+          ltrWrap.appendChild(optsGrid);
+          boreCardEl.appendChild(ltrWrap);
+
+          var footer = el('div', 'card-footer');
+          var counterText = el('span', '');
+          counterText.style.fontSize = state.isPresentationMode
+            ? '14px'
+            : '12px';
+          counterText.style.color = '#94a3b8';
+          counterText.textContent =
+            grp.name +
+            ' · السؤال ' +
+            (state.currentIndex + 1) +
+            ' من ' +
+            grp.questions.length;
+          footer.appendChild(counterText);
+
+          var nextBtn = el(
+            'button',
+            'btn btn-primary',
+            state.currentIndex + 1 < grp.questions.length
+              ? 'التالي ◂'
+              : 'عرض الإجابات ◂'
+          );
+          nextBtn.type = 'button';
+          nextBtn.addEventListener('click', nextQuestion);
+          footer.appendChild(nextBtn);
+          boreCardEl.appendChild(footer);
+        } else if (state.stage === 'answers') {
+          var ansMeta = el('div', 'bore-meta');
+          ansMeta.dir = 'ltr';
+          var ansTitle = el('h2', 'font-en');
+          ansTitle.style.margin = '0';
+          ansTitle.style.fontSize = state.isPresentationMode ? '20px' : '16px';
+          ansTitle.style.fontWeight = '700';
+          ansTitle.appendChild(document.createTextNode('Answer Key · '));
+          var grpHighlight = el('span', '', grp.name);
+          grpHighlight.style.color = '#38bdf8';
+          ansTitle.appendChild(grpHighlight);
+          ansMeta.appendChild(ansTitle);
+
+          var prog = el(
+            'span',
+            'font-mono',
+            state.revealedCount + ' / ' + grp.questions.length
+          );
+          prog.style.color = '#38bdf8';
+          prog.style.fontWeight = '600';
+          ansMeta.appendChild(prog);
+          boreCardEl.appendChild(ansMeta);
+
+          var ansGrid = el('div', 'answers-grid');
+          ansGrid.dir = 'ltr';
+          grp.questions.forEach(function (q, idx) {
+            var revealed = idx < state.revealedCount;
+            var slot = el(
+              'div',
+              'answer-slot' + (revealed ? ' is-revealed' : '')
+            );
+            slot.appendChild(el('span', 'answer-num', String(idx + 1)));
+            slot.appendChild(
+              el('span', 'answer-letter', revealed ? q.correctAnswer : '—')
+            );
+            ansGrid.appendChild(slot);
+          });
+          boreCardEl.appendChild(ansGrid);
+
+          var ansFooter = el('div', 'card-footer');
+          var leftActions = el('div', 'dock-group');
+
+          var revealNextBtn = el(
+            'button',
+            'btn btn-emerald',
+            state.revealedCount >= grp.questions.length
+              ? 'تم عرض الإجابات'
+              : 'إظهار النقطة ' + (state.revealedCount + 1)
+          );
+          revealNextBtn.type = 'button';
+          revealNextBtn.disabled = state.revealedCount >= grp.questions.length;
+          revealNextBtn.addEventListener('click', function () {
+            clearAutoReveal();
+            state.revealedCount = Math.min(
+              grp.questions.length,
+              state.revealedCount + 1
+            );
+            renderUI();
+          });
+          leftActions.appendChild(revealNextBtn);
+
+          var autoBtn = el(
+            'button',
+            'btn btn-secondary',
+            state.isAutoRevealing
+              ? 'إيقاف'
+              : state.revealedCount >= grp.questions.length
+              ? 'إعادة 1 ← 10'
+              : 'تسلسل تلقائي'
+          );
+          autoBtn.type = 'button';
+          autoBtn.addEventListener('click', function () {
+            if (state.isAutoRevealing) {
+              clearAutoReveal();
+              renderUI();
+            } else {
+              if (state.revealedCount >= grp.questions.length) {
+                state.revealedCount = 0;
+              }
+              renderUI();
+              scheduleAutoReveal();
+            }
+          });
+          leftActions.appendChild(autoBtn);
+
+          if (state.revealedCount < grp.questions.length) {
+            var allBtn = el('button', 'btn btn-secondary', 'إظهار الكل');
+            allBtn.type = 'button';
+            allBtn.addEventListener('click', function () {
+              clearAutoReveal();
+              state.revealedCount = grp.questions.length;
+              renderUI();
+            });
+            leftActions.appendChild(allBtn);
+          }
+
+          ansFooter.appendChild(leftActions);
+
+          var rightActions = el('div', 'dock-group');
+          var nextGrp = getNextGroup();
+          if (nextGrp) {
+            var nextGrpBtn = el(
+              'button',
+              'btn btn-primary',
+              'عرض ' + nextGrp.name + ' ◂'
+            );
+            nextGrpBtn.type = 'button';
+            nextGrpBtn.addEventListener('click', function () {
+              startGroupQuiz(nextGrp.id, false);
+            });
+            rightActions.appendChild(nextGrpBtn);
+          }
+
+          var restartBtn = el('button', 'btn btn-secondary', 'إعادة');
+          restartBtn.type = 'button';
+          restartBtn.addEventListener('click', function () {
+            startGroupQuiz(grp.id, false);
+          });
+          rightActions.appendChild(restartBtn);
+
+          ansFooter.appendChild(rightActions);
+          boreCardEl.appendChild(ansFooter);
+        }
+      }
+
+      function renderModal() {
+        if (!state.isModalOpen) {
+          bankModalEl.classList.add('hidden');
+          return;
+        }
+        bankModalEl.classList.remove('hidden');
+        var grp = getActiveGroup();
+        modalTitleEl.textContent = 'أسئلة وإجابات ' + grp.name;
+
+        modalTabsEl.innerHTML = '';
+        groups.forEach(function (g) {
+          var tab = el(
+            'button',
+            'group-tab' + (g.id === grp.id ? ' is-active' : ''),
+            g.name
+          );
+          tab.type = 'button';
+          tab.addEventListener('click', function () {
+            state.activeGroupId = g.id;
+            renderUI();
+          });
+          modalTabsEl.appendChild(tab);
+        });
+
+        modalBodyEl.innerHTML = '';
+        grp.questions.forEach(function (q, idx) {
+          var item = el('div', 'bank-item');
+          var meta = el('div', 'bank-item-meta');
+          var left = el(
+            'span',
+            '',
+            grp.name + ' · #' + (idx + 1) + ' · ' + q.topic
+          );
+          left.style.color = '#38bdf8';
+          var right = el('span', '', 'Answer: ' + q.correctAnswer);
+          right.style.color = '#34d399';
+          right.style.fontWeight = '600';
+          meta.appendChild(left);
+          meta.appendChild(right);
+          item.appendChild(meta);
+          item.appendChild(el('p', 'bank-item-q', q.question));
+          modalBodyEl.appendChild(item);
+        });
+      }
+
+      function renderUI() {
+        var grp = getActiveGroup();
+
+        appEl.classList.toggle('is-presentation', state.isPresentationMode);
+
+        headerStartLabel.textContent = grp.name;
+        dockStartName.textContent = grp.name;
+        dockSummaryEl.textContent =
+          grp.name + ' · ' + grp.questions.length + ' أسئلة · إجمالي 40 سؤالاً';
+
+        if (state.stage === 'idle') {
+          dockVisibilityBtn.classList.add('hidden');
+        } else {
+          dockVisibilityBtn.classList.remove('hidden');
+          dockVisibilityBtn.textContent = state.isQuestionVisible
+            ? 'إخفاء مؤقت'
+            : 'إظهار داخل الجهاز';
+        }
+
+        dockSpinBtn.textContent =
+          state.spinMode === 'full'
+            ? 'دوران: الجهاز بالكامل'
+            : state.spinMode === 'rings'
+            ? 'دوران: الحلقات الداخلية'
+            : 'دوران: متوقف';
+
+        dockPresentBtn.classList.toggle('is-active', state.isPresentationMode);
+        dockPresentBtn.textContent = state.isPresentationMode
+          ? 'إنهاء العرض'
+          : 'عرض (ملء الشاشة)';
+
+        dockToggleBtn.textContent = state.isDockCollapsed
+          ? 'إظهار شريط التحكم ▴'
+          : 'إخفاء شريط التحكم ▾';
+
+        bottomDockEl.classList.toggle(
+          'hidden',
+          state.isDockCollapsed && !state.isPresentationMode
+        );
+
+        renderGroupTabs();
+        renderBoreCard();
+        renderModal();
+      }
+
+      // Event bindings
+      document
+        .getElementById('brand-reset')
+        .addEventListener('click', function (e) {
+          e.preventDefault();
+          clearAutoReveal();
+          state.stage = 'idle';
+          state.currentIndex = 0;
+          state.isModalOpen = false;
+          renderUI();
+        });
+
+      document
+        .getElementById('nav-scanner')
+        .addEventListener('click', function () {
+          state.isModalOpen = false;
+          renderUI();
+        });
+
+      document
+        .getElementById('nav-bank')
+        .addEventListener('click', function () {
+          state.isModalOpen = !state.isModalOpen;
+          renderUI();
+        });
+
+      document
+        .getElementById('nav-present')
+        .addEventListener('click', enterPresentation);
+
+      document
+        .getElementById('header-start-btn')
+        .addEventListener('click', function () {
+          startGroupQuiz(state.activeGroupId, false);
+        });
+
+      document
+        .getElementById('dock-start-btn')
+        .addEventListener('click', function () {
+          startGroupQuiz(state.activeGroupId, false);
+        });
+
+      document
+        .getElementById('dock-random-btn')
+        .addEventListener('click', function () {
+          startGroupQuiz(state.activeGroupId, true);
+        });
+
+      dockVisibilityBtn.addEventListener('click', function () {
+        state.isQuestionVisible = !state.isQuestionVisible;
+        renderUI();
+      });
+
+      document
+        .getElementById('dock-reshuffle-btn')
+        .addEventListener('click', redistributeAllGroups);
+
+      dockSpinBtn.addEventListener('click', function () {
+        if (state.spinMode === 'full') state.spinMode = 'rings';
+        else if (state.spinMode === 'rings') state.spinMode = 'paused';
+        else state.spinMode = 'full';
+        renderUI();
+      });
+
+      dockPresentBtn.addEventListener('click', function () {
+        if (state.isPresentationMode) exitPresentation();
+        else enterPresentation();
+      });
+
+      dockToggleBtn.addEventListener('click', function () {
+        state.isDockCollapsed = !state.isDockCollapsed;
+        renderUI();
+      });
+
+      document
+        .getElementById('modal-close-btn')
+        .addEventListener('click', function () {
+          state.isModalOpen = false;
+          renderUI();
+        });
+
+      bankModalEl.addEventListener('click', function (e) {
+        if (e.target === bankModalEl) {
+          state.isModalOpen = false;
+          renderUI();
+        }
+      });
+
+      window.addEventListener('keydown', function (e) {
+        if (state.isModalOpen) {
+          if (e.key === 'Escape') {
+            state.isModalOpen = false;
+            renderUI();
+          }
+          return;
+        }
+        if (e.key === 'Escape' && state.isPresentationMode) {
+          exitPresentation();
+        } else if (
+          state.isPresentationMode &&
+          state.stage === 'questioning' &&
+          state.isQuestionVisible &&
+          (e.key === 'ArrowLeft' || e.key === ' ' || e.key === 'Enter')
+        ) {
+          e.preventDefault();
+          nextQuestion();
+        } else if (
+          state.isPresentationMode &&
+          state.stage === 'answers' &&
+          state.isQuestionVisible &&
+          (e.key === 'ArrowLeft' || e.key === ' ')
+        ) {
+          e.preventDefault();
+          var grp = getActiveGroup();
+          clearAutoReveal();
+          state.revealedCount = Math.min(
+            grp.questions.length,
+            state.revealedCount + 1
+          );
+          renderUI();
+        }
+      });
+
+      renderUI();
+
+      // ============================================================
+      // 4. Original Photorealistic Three.js 3D MRI Scanner Scene
+      // ============================================================
+      function createContactShadowTexture(THREE) {
+        var size = 256;
+        var canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        var ctx = canvas.getContext('2d');
+        if (ctx) {
+          var grad = ctx.createRadialGradient(
+            size / 2,
+            size / 2,
+            size * 0.08,
+            size / 2,
+            size / 2,
+            size * 0.5
+          );
+          grad.addColorStop(0, 'rgba(2, 6, 14, 0.72)');
+          grad.addColorStop(0.55, 'rgba(2, 6, 14, 0.35)');
+          grad.addColorStop(1, 'rgba(2, 6, 14, 0)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, size, size);
+        }
+        var texture = new THREE.CanvasTexture(canvas);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        return texture;
+      }
+
+      function createScannerPanelTexture(THREE, maxAnisotropy) {
+        var canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 256;
+        var ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.fillStyle = '#E8EEF5';
+          ctx.fillRect(0, 0, 512, 256);
+
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+          ctx.lineWidth = 2;
+          for (var x = 64; x < 512; x += 128) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, 256);
+            ctx.stroke();
+          }
+
+          ctx.fillStyle = '#0EA5E9';
+          ctx.fillRect(0, 22, 512, 6);
+
+          ctx.fillStyle = 'rgba(30, 41, 59, 0.25)';
+          for (var i = 0; i < 16; i++) {
+            ctx.fillRect(28 + i * 10, 210, 5, 22);
+            ctx.fillRect(300 + i * 10, 210, 5, 22);
+          }
+        }
+        var tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.ClampToEdgeWrapping;
+        tex.anisotropy = maxAnisotropy;
+        return tex;
+      }
+
+      function createFloorReticleTexture(THREE, maxAnisotropy) {
+        var size = 512;
+        var canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        var ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.clearRect(0, 0, size, size);
+          var cx = size / 2;
+          var cy = size / 2;
+          var radii = [90, 150, 210, 245];
+          radii.forEach(function (r, idx) {
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.strokeStyle =
+              idx === 1
+                ? 'rgba(56, 189, 248, 0.30)'
+                : 'rgba(148, 163, 184, 0.14)';
+            ctx.lineWidth = idx === 1 ? 2 : 1.2;
+            ctx.setLineDash(idx === 2 ? [8, 10] : []);
+            ctx.stroke();
+          });
+          ctx.setLineDash([]);
+
+          for (var deg = 0; deg < 360; deg += 15) {
+            var rad = (deg * Math.PI) / 180;
+            var rIn = deg % 45 === 0 ? 202 : 207;
+            var rOut = 216;
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(rad) * rIn, cy + Math.sin(rad) * rIn);
+            ctx.lineTo(cx + Math.cos(rad) * rOut, cy + Math.sin(rad) * rOut);
+            ctx.strokeStyle =
+              deg % 45 === 0
+                ? 'rgba(56, 189, 248, 0.45)'
+                : 'rgba(148, 163, 184, 0.22)';
+            ctx.lineWidth = deg % 45 === 0 ? 2 : 1;
+            ctx.stroke();
+          }
+        }
+        var tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = maxAnisotropy;
+        return tex;
+      }
+
+      async function initThreeMriScanner() {
+        var container = document.getElementById('mri-mount');
+        if (!container) return;
+
+        var THREE, RoomEnvironment;
+        try {
+          THREE = await import(
+            /* @vite-ignore */ 'https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js'
+          );
+          var envMod = await import(
+            /* @vite-ignore */ 'https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/environments/RoomEnvironment.js'
+          );
+          RoomEnvironment = envMod.RoomEnvironment;
+        } catch (err) {
+          return;
+        }
+
+        var isSoftwareGl = (function () {
+          var probeCanvas = document.createElement('canvas');
+          var gl = probeCanvas.getContext('webgl2');
+          if (!gl) return true;
+          var ext = gl.getExtension('WEBGL_debug_renderer_info');
+          var param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+          var gpu = String(gl.getParameter(param));
+          var loseExt = gl.getExtension('WEBGL_lose_context');
+          if (loseExt) loseExt.loseContext();
+          return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+        })();
+
+        var renderer;
+        try {
+          renderer = new THREE.WebGLRenderer({
+            antialias: !isSoftwareGl,
+            powerPreference: 'high-performance',
+            alpha: false,
+          });
+        } catch (e) {
+          return;
+        }
+
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.08;
+        renderer.setPixelRatio(
+          isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2)
+        );
+        renderer.shadowMap.enabled = !isSoftwareGl;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.domElement.style.display = 'block';
+        renderer.domElement.style.width = '100%';
+        renderer.domElement.style.height = '100%';
+        container.appendChild(renderer.domElement);
+
+        var scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x080d16);
+        scene.fog = new THREE.FogExp2(0x080d16, 0.042);
+
+        var pmremGenerator = new THREE.PMREMGenerator(renderer);
+        var roomEnv = new RoomEnvironment();
+        var envTarget = pmremGenerator.fromScene(roomEnv, 0.04);
+        scene.environment = envTarget.texture;
+        roomEnv.dispose();
+        pmremGenerator.dispose();
+
+        var camera = new THREE.PerspectiveCamera(
+          40,
+          Math.max(1, container.clientWidth) /
+            Math.max(1, container.clientHeight),
+          0.1,
+          60
+        );
+        camera.position.set(0, 1.55, 6.45);
+        camera.lookAt(0, 1.35, 0);
+
+        var hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x0f172a, 0.65);
+        scene.add(hemiLight);
+
+        var keyLight = new THREE.DirectionalLight(0xfff7ed, 1.65);
+        keyLight.position.set(4.5, 7.0, 5.5);
+        keyLight.castShadow = !isSoftwareGl;
+        keyLight.shadow.mapSize.set(1024, 1024);
+        keyLight.shadow.camera.near = 1;
+        keyLight.shadow.camera.far = 20;
+        keyLight.shadow.camera.left = -4;
+        keyLight.shadow.camera.right = 4;
+        keyLight.shadow.camera.top = 4;
+        keyLight.shadow.camera.bottom = -4;
+        keyLight.shadow.bias = -0.0005;
+        keyLight.shadow.normalBias = 0.02;
+        scene.add(keyLight);
+
+        var rimLight = new THREE.DirectionalLight(0x38bdf8, 1.15);
+        rimLight.position.set(-4.5, 3.8, -5.2);
+        scene.add(rimLight);
+
+        var borePointLight = new THREE.PointLight(0x38bdf8, 1.4, 5.5, 1.6);
+        borePointLight.position.set(0, 1.42, 0.35);
+        scene.add(borePointLight);
+
+        var maxAniso = renderer.capabilities.getMaxAnisotropy();
+        var panelTex = createScannerPanelTexture(THREE, maxAniso);
+        var contactShadowTex = createContactShadowTexture(THREE);
+        var reticleTex = createFloorReticleTexture(THREE, maxAniso);
+
+        var floorGeo = new THREE.CircleGeometry(14, 64);
+        var floorMat = new THREE.MeshStandardMaterial({
+          color: 0x0b1220,
+          roughness: 0.85,
+          metalness: 0.15,
+        });
+        var floorMesh = new THREE.Mesh(floorGeo, floorMat);
+        floorMesh.rotation.x = -Math.PI / 2;
+        floorMesh.position.y = 0;
+        floorMesh.receiveShadow = true;
+        scene.add(floorMesh);
+
+        var reticleGeo = new THREE.PlaneGeometry(7.2, 7.2);
+        var reticleMat = new THREE.MeshBasicMaterial({
+          map: reticleTex,
+          transparent: true,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -1,
+        });
+        var reticleMesh = new THREE.Mesh(reticleGeo, reticleMat);
+        reticleMesh.rotation.x = -Math.PI / 2;
+        reticleMesh.position.y = 0.015;
+        scene.add(reticleMesh);
+
+        var shadowGeo = new THREE.PlaneGeometry(4.8, 4.8);
+        var shadowMat = new THREE.MeshBasicMaterial({
+          map: contactShadowTex,
+          transparent: true,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2,
+        });
+        var shadowMesh = new THREE.Mesh(shadowGeo, shadowMat);
+        shadowMesh.rotation.x = -Math.PI / 2;
+        shadowMesh.position.y = 0.02;
+        scene.add(shadowMesh);
+
+        var outerShellMat = new THREE.MeshPhysicalMaterial({
+          color: 0xf1f5f9,
+          map: panelTex,
+          roughness: 0.24,
+          metalness: 0.06,
+          clearcoat: 0.85,
+          clearcoatRoughness: 0.14,
+        });
+
+        var accentTrimMat = new THREE.MeshStandardMaterial({
+          color: 0x1e293b,
+          roughness: 0.45,
+          metalness: 0.65,
+        });
+
+        var brushedTitaniumMat = new THREE.MeshPhysicalMaterial({
+          color: 0x94a3b8,
+          roughness: 0.28,
+          metalness: 0.88,
+          anisotropy: 0.7,
+        });
+
+        var copperCoilMat = new THREE.MeshStandardMaterial({
+          color: 0xd97706,
+          roughness: 0.26,
+          metalness: 0.92,
+        });
+
+        var innerBoreMat = new THREE.MeshStandardMaterial({
+          color: 0x0f172a,
+          roughness: 0.58,
+          metalness: 0.28,
+          side: THREE.DoubleSide,
+        });
+
+        var boreHaloMat = new THREE.MeshStandardMaterial({
+          color: 0x38bdf8,
+          emissive: 0x0ea5e9,
+          emissiveIntensity: 1.45,
+          roughness: 0.2,
+          metalness: 0.1,
+        });
+
+        var cushionMat = new THREE.MeshStandardMaterial({
+          color: 0x1e293b,
+          roughness: 0.72,
+          metalness: 0.05,
+        });
+
+        var mriAssembly = new THREE.Group();
+        scene.add(mriAssembly);
+
+        // 1. Grounded Mounting Plinth
+        var plinthMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(2.35, 0.22, 1.95),
+          accentTrimMat
+        );
+        plinthMesh.position.set(0, 0.11, -0.05);
+        plinthMesh.castShadow = true;
+        plinthMesh.receiveShadow = true;
+        mriAssembly.add(plinthMesh);
+
+        // 2. Support Cradle
+        var cradleMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(2.05, 0.55, 1.65),
+          brushedTitaniumMat
+        );
+        cradleMesh.position.set(0, 0.48, -0.05);
+        cradleMesh.castShadow = true;
+        cradleMesh.receiveShadow = true;
+        mriAssembly.add(cradleMesh);
+
+        var gantryCenterGroup = new THREE.Group();
+        gantryCenterGroup.position.set(0, 1.42, -0.05);
+        mriAssembly.add(gantryCenterGroup);
+
+        // 3. Sculpted Outer Magnet Housing (LatheGeometry)
+        var boreRadius = 0.86;
+        var outerRadius = 1.58;
+        var halfDepth = 0.92;
+        var lathePoints = [
+          new THREE.Vector2(boreRadius, -halfDepth + 0.08),
+          new THREE.Vector2(boreRadius + 0.08, -halfDepth),
+          new THREE.Vector2(outerRadius - 0.16, -halfDepth),
+          new THREE.Vector2(outerRadius, -halfDepth + 0.24),
+          new THREE.Vector2(outerRadius, halfDepth - 0.24),
+          new THREE.Vector2(outerRadius - 0.16, halfDepth),
+          new THREE.Vector2(boreRadius + 0.08, halfDepth),
+          new THREE.Vector2(boreRadius, halfDepth - 0.08),
+          new THREE.Vector2(boreRadius, -halfDepth + 0.08),
+        ];
+        var shellGeo = new THREE.LatheGeometry(lathePoints, 64);
+        shellGeo.rotateX(Math.PI / 2);
+        var shellMesh = new THREE.Mesh(shellGeo, outerShellMat);
+        shellMesh.castShadow = true;
+        shellMesh.receiveShadow = true;
+        gantryCenterGroup.add(shellMesh);
+
+        // 4. Inner Bore Liner
+        var boreLinerGeo = new THREE.CylinderGeometry(
+          boreRadius + 0.005,
+          boreRadius + 0.005,
+          halfDepth * 2 - 0.14,
+          48,
+          1,
+          true
+        );
+        boreLinerGeo.rotateX(Math.PI / 2);
+        gantryCenterGroup.add(new THREE.Mesh(boreLinerGeo, innerBoreMat));
+
+        // 5. Front & Rear Glowing Bore Halo Rings
+        var haloGeo = new THREE.TorusGeometry(boreRadius + 0.04, 0.024, 16, 64);
+        var frontHalo = new THREE.Mesh(haloGeo, boreHaloMat);
+        frontHalo.position.z = halfDepth - 0.02;
+        gantryCenterGroup.add(frontHalo);
+
+        var rearHalo = new THREE.Mesh(haloGeo, boreHaloMat);
+        rearHalo.position.z = -halfDepth + 0.02;
+        gantryCenterGroup.add(rearHalo);
+
+        // 6. Cryostat Helium Turret Stack
+        var turretMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.26, 0.31, 0.42, 32),
+          brushedTitaniumMat
+        );
+        turretMesh.position.set(0, outerRadius + 0.14, -0.35);
+        turretMesh.castShadow = true;
+        gantryCenterGroup.add(turretMesh);
+
+        var turretCapMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.28, 0.28, 0.07, 32),
+          accentTrimMat
+        );
+        turretCapMesh.position.set(0, outerRadius + 0.37, -0.35);
+        gantryCenterGroup.add(turretCapMesh);
+
+        // 7. Side Cryo/Gradient Cabinet Pods
+        var sidePodGeo = new THREE.BoxGeometry(0.18, 0.72, 0.88);
+        var leftPod = new THREE.Mesh(sidePodGeo, brushedTitaniumMat);
+        leftPod.position.set(-outerRadius - 0.04, -0.18, -0.1);
+        gantryCenterGroup.add(leftPod);
+
+        var rightPod = new THREE.Mesh(sidePodGeo, brushedTitaniumMat);
+        rightPod.position.set(outerRadius + 0.04, -0.18, -0.1);
+        gantryCenterGroup.add(rightPod);
+
+        // 8. Rotating Internal Gantry Rotor & Copper Gradient Coil Drum
+        var innerRotorGroup = new THREE.Group();
+        gantryCenterGroup.add(innerRotorGroup);
+
+        var coilRingGeo = new THREE.TorusGeometry(
+          boreRadius + 0.015,
+          0.016,
+          12,
+          48
+        );
+        for (var i = -2; i <= 2; i++) {
+          var coilRing = new THREE.Mesh(coilRingGeo, copperCoilMat);
+          coilRing.position.z = i * 0.28;
+          innerRotorGroup.add(coilRing);
+        }
+
+        var finCount = 24;
+        var finInstanced = new THREE.InstancedMesh(
+          new THREE.BoxGeometry(0.055, 0.16, 0.56),
+          brushedTitaniumMat,
+          finCount
+        );
+        var dummy = new THREE.Object3D();
+        for (var f = 0; f < finCount; f++) {
+          var angle = (f / finCount) * Math.PI * 2;
+          var r = boreRadius + 0.05;
+          dummy.position.set(Math.cos(angle) * r, Math.sin(angle) * r, 0);
+          dummy.rotation.set(0, 0, angle + Math.PI / 2);
+          dummy.updateMatrix();
+          finInstanced.setMatrixAt(f, dummy.matrix);
+        }
+        finInstanced.instanceMatrix.needsUpdate = true;
+        finInstanced.computeBoundingSphere();
+        innerRotorGroup.add(finInstanced);
+
+        var markerCount = 12;
+        var markerInstanced = new THREE.InstancedMesh(
+          new THREE.BoxGeometry(0.06, 0.025, 0.04),
+          boreHaloMat,
+          markerCount
+        );
+        for (var m = 0; m < markerCount; m++) {
+          var mAngle = (m / markerCount) * Math.PI * 2;
+          var mr = boreRadius + 0.19;
+          dummy.position.set(
+            Math.cos(mAngle) * mr,
+            Math.sin(mAngle) * mr,
+            halfDepth + 0.005
+          );
+          dummy.rotation.set(0, 0, mAngle);
+          dummy.updateMatrix();
+          markerInstanced.setMatrixAt(m, dummy.matrix);
+        }
+        markerInstanced.instanceMatrix.needsUpdate = true;
+        markerInstanced.computeBoundingSphere();
+        innerRotorGroup.add(markerInstanced);
+
+        // 9. Motorized Patient Table & Bed Cradle
+        var tablePedestal = new THREE.Mesh(
+          new THREE.BoxGeometry(0.56, 0.88, 1.05),
+          outerShellMat
+        );
+        tablePedestal.position.set(0, 0.44, 1.52);
+        tablePedestal.castShadow = true;
+        tablePedestal.receiveShadow = true;
+        mriAssembly.add(tablePedestal);
+
+        var tableDeck = new THREE.Mesh(
+          new THREE.BoxGeometry(0.74, 0.08, 2.25),
+          brushedTitaniumMat
+        );
+        tableDeck.position.set(0, 0.92, 1.1);
+        tableDeck.castShadow = true;
+        mriAssembly.add(tableDeck);
+
+        var mattress = new THREE.Mesh(
+          new THREE.BoxGeometry(0.64, 0.06, 2.15),
+          cushionMat
+        );
+        mattress.position.set(0, 0.99, 1.1);
+        mriAssembly.add(mattress);
+
+        // 10. Orbiting Magnetic Flux Field Rings
+        var fluxGroup = new THREE.Group();
+        fluxGroup.position.set(0, 1.42, -0.05);
+        mriAssembly.add(fluxGroup);
+
+        var fluxRingGeo = new THREE.TorusGeometry(1.92, 0.009, 8, 96);
+        var fluxRingMat = new THREE.MeshBasicMaterial({
+          color: 0x38bdf8,
+          transparent: true,
+          opacity: 0.28,
+        });
+        var fluxRing1 = new THREE.Mesh(fluxRingGeo, fluxRingMat);
+        fluxRing1.rotation.x = Math.PI / 2.4;
+        fluxGroup.add(fluxRing1);
+
+        var fluxRing2 = new THREE.Mesh(fluxRingGeo, fluxRingMat);
+        fluxRing2.rotation.x = -Math.PI / 2.4;
+        fluxRing2.rotation.y = Math.PI / 5;
+        fluxGroup.add(fluxRing2);
+
+        if (!isSoftwareGl) {
+          renderer.compile(scene, camera);
+        }
+
+        mriAssembly.rotation.y = -0.38;
+
+        var frameId = 0;
+        var clock = new THREE.Clock();
+
+        window.addEventListener('resize', function () {
+          var w = Math.max(1, container.clientWidth);
+          var h = Math.max(1, container.clientHeight);
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h);
+        });
+
+        function afterDraw(cb) {
+          var gl = renderer.getContext();
+          if (!gl || typeof gl.fenceSync !== 'function') {
+            frameId = window.setTimeout(cb, 80);
+            return;
+          }
+          var sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+          gl.flush();
+          var poll = function () {
+            var syncState = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
+            if (syncState === gl.UNSIGNALED) {
+              frameId = window.setTimeout(poll, 5);
+            } else {
+              if (sync) gl.deleteSync(sync);
+              frameId = window.setTimeout(cb, 80);
+            }
+          };
+          frameId = window.setTimeout(poll, 5);
+        }
+
+        var currentSpinSpeedY = 0;
+        var currentSpinSpeedZ = 0.25;
+
+        function tick() {
+          var delta = Math.min(clock.getDelta(), 0.1);
+          var elapsed = clock.getElapsedTime();
+
+          var active = state.stage !== 'idle';
+          var visible = state.isQuestionVisible;
+          var mode = state.spinMode;
+          var displayingQuestions = active && visible;
+
+          var targetSpeedY = 0.14;
+          var targetSpeedZ = 0.35;
+
+          if (mode === 'paused') {
+            targetSpeedY = 0;
+            targetSpeedZ = 0;
+          } else if (displayingQuestions) {
+            if (mode === 'full') {
+              targetSpeedY = 0.62;
+              targetSpeedZ = 1.95;
+            } else if (mode === 'rings') {
+              targetSpeedY = 0;
+              targetSpeedZ = 2.15;
+            }
+          } else if (active) {
+            targetSpeedY = mode === 'full' ? 0.38 : 0;
+            targetSpeedZ = 1.1;
+          }
+
+          currentSpinSpeedY = THREE.MathUtils.damp(
+            currentSpinSpeedY,
+            targetSpeedY,
+            4.5,
+            delta
+          );
+          currentSpinSpeedZ = THREE.MathUtils.damp(
+            currentSpinSpeedZ,
+            targetSpeedZ,
+            4.5,
+            delta
+          );
+
+          if (mode === 'rings' && !displayingQuestions) {
+            mriAssembly.rotation.y = THREE.MathUtils.damp(
+              mriAssembly.rotation.y,
+              -0.25,
+              3.5,
+              delta
+            );
+          } else if (mode === 'rings' && displayingQuestions) {
+            mriAssembly.rotation.y = THREE.MathUtils.damp(
+              mriAssembly.rotation.y,
+              0,
+              3.5,
+              delta
+            );
+          } else {
+            mriAssembly.rotation.y += currentSpinSpeedY * delta;
+          }
+
+          innerRotorGroup.rotation.z += currentSpinSpeedZ * delta;
+          fluxGroup.rotation.y -= currentSpinSpeedZ * 0.45 * delta;
+          fluxGroup.rotation.z = Math.sin(elapsed * 0.8) * 0.12;
+
+          state.pulseEnergy = THREE.MathUtils.damp(
+            state.pulseEnergy,
+            0,
+            5.0,
+            delta
+          );
+
+          var baseEmissive = displayingQuestions ? 1.85 : 1.1;
+          boreHaloMat.emissiveIntensity =
+            baseEmissive +
+            state.pulseEnergy * 2.2 +
+            Math.sin(elapsed * 2.4) * 0.18;
+
+          borePointLight.intensity =
+            (displayingQuestions ? 2.1 : 1.2) + state.pulseEnergy * 1.8;
+
+          fluxRingMat.opacity = displayingQuestions ? 0.42 : 0.16;
+
+          var targetCamZ = displayingQuestions ? 5.75 : 6.45;
+          var targetCamY = displayingQuestions ? 1.44 : 1.62;
+          camera.position.z = THREE.MathUtils.damp(
+            camera.position.z,
+            targetCamZ,
+            3.5,
+            delta
+          );
+          camera.position.y = THREE.MathUtils.damp(
+            camera.position.y,
+            targetCamY,
+            3.5,
+            delta
+          );
+          camera.lookAt(0, 1.38, 0);
+
+          renderer.render(scene, camera);
+
+          if (isSoftwareGl) {
+            afterDraw(tick);
+          } else {
+            frameId = requestAnimationFrame(tick);
+          }
+        }
+
+        tick();
+      }
+
+      initThreeMriScanner();
+    </script>
+  </body>
+</html>
